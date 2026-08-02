@@ -1,7 +1,7 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const port = process.env.PORT || 5000;
 
 app.use(cors());
@@ -36,7 +36,7 @@ const run = async () => {
     const db = client.db("simpleCrud");
     const userCollection = db.collection("users");
 
-    //users er modde traverse kore dekhbe data gulla
+    //users er modde traverse kore dekhbe data  gulla check korbe
 
     app.get("/users", async (req, res) => {
       const cursor = userCollection.find();
@@ -45,6 +45,69 @@ const run = async () => {
       const result = await cursor.toArray();
       res.send(result);
     });
+
+
+
+
+    //data id onujai pete cay tay get used kora hoyese
+
+
+    app.get("/users/:id", async (req, res) => {
+      // console.log(req.params);
+      const id = req.params.id;
+      const query ={
+        _id: new ObjectId(id)
+      }
+      const user = await userCollection.findOne(query)
+      console.log("user id", id);
+
+      res.send(user);
+    });
+
+   app.post('/users',async(req,res)=>{
+      const newUser = req.body;
+      console.log('user to be inserted', newUser);
+      const result =await userCollection.insertOne(newUser);
+      res.send(result);
+   })
+
+   //data update korar jonno PATCH kora hosse jate field dhore change or update & edit kora jay
+
+   app.patch('/users/:id',async(req,res)=>{
+    const id = req.params.id; //id ta niye nilam
+    const filter={
+      _id:new ObjectId(id)
+    }
+    const modifiedUser=req.body;
+    const updatedDocument={
+      //ekhane set er modde kon kon field update modified korte hoy seta r ki 
+        $set:{
+           name:modifiedUser.name,
+           email:modifiedUser.email,
+           role:modifiedUser.role
+        }
+    }
+
+    const result = await userCollection.updateOne(filter, updatedDocument);
+    res.send(result);
+   })
+
+
+
+
+
+    //data base theke id delete korar jonno
+     
+    app.delete('/users/:id',async(req,res)=>{
+        const id = req.params.id;
+        const query={
+          _id:new ObjectId(id)
+        }
+       const result=await userCollection.deleteOne(query);
+
+       res.send(result);
+
+    })
 
     await client.db("admin").command({ ping: 1 });
     console.log(
